@@ -1,0 +1,154 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Zipkin distributed
+    # tracing server,
+    # packaged unmodified
+    # from the official
+    # openzipkin/zipkin
+    # Docker Hub image,
+    # version-pinned to the
+    # 3.6.1 tag for amd64
+    # and arm64 (verified
+    # from the Docker Hub
+    # API), not latest.
+    # Zipkin is Apache-2.0
+    # licensed (see
+    # upstream-LICENSE.txt)
+    # and the Zipkin name
+    # is a trademark of its
+    # owner (see the .lang,
+    # disclosed in all 26
+    # languages). One
+    # container, one
+    # published port, no
+    # external database and
+    # no data volume: spans
+    # are kept in in-memory
+    # storage only
+    # (STORAGE_TYPE=mem, the
+    # upstream default), so
+    # all traces are lost
+    # when the container
+    # restarts or stops and
+    # nothing is backed up.
+    image: openzipkin/zipkin:3.6.1
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # Web UI (/zipkin),
+    # span collector and
+    # query API only (9411
+    # inside the container)
+    # at <NAS>:18497. There
+    # is NO authentication
+    # and no default
+    # account: anyone who
+    # can reach it can read
+    # traces and submit
+    # spans, and the traffic
+    # is plain unencrypted
+    # HTTP; trusted LAN
+    # only, never expose it
+    # to the internet (see
+    # the .lang, disclosed
+    # in all 26 languages).
+    # The Scribe collector
+    # port 9410 is disabled
+    # upstream by default
+    # and is not published.
+    # This is the only
+    # published port.
+    ports:
+      - "18497:9411"
+    # Timezone, a loopback
+    # proxy bypass, explicit
+    # in-memory storage
+    # only. No credentials
+    # are set here: Zipkin
+    # has no default
+    # account or password.
+    # STORAGE_TYPE=mem is
+    # the upstream default
+    # and keeps everything
+    # in memory; do not
+    # point it at an
+    # external database
+    # unless you run one
+    # yourself.
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - no_proxy=127.0.0.1,localhost
+      - NO_PROXY=127.0.0.1,localhost
+      - STORAGE_TYPE=mem
+    # user: "1000:1000" is
+    # the image's own
+    # zipkin user (USER
+    # zipkin in the image
+    # config; uid/gid 1000
+    # measured inside the
+    # image), stated
+    # explicitly. No
+    # privileged mode, host
+    # networking or device
+    # access is needed
+    # (9411 is above the
+    # privileged port
+    # range).
+    user: "1000:1000"
+    # Third-party connection
+    # disclosure: in this
+    # package Zipkin makes
+    # no outbound
+    # connections and sends
+    # nothing to third
+    # parties; no analytics
+    # or telemetry. Optional
+    # upstream integrations
+    # are not configured
+    # here and stay off
+    # unless an
+    # administrator
+    # reconfigures the
+    # container: external
+    # storage
+    # (Elasticsearch/
+    # OpenSearch, Cassandra,
+    # MySQL) and message
+    # collectors (Kafka,
+    # RabbitMQ, ActiveMQ,
+    # Pulsar, Scribe).
+    # Instrumented
+    # applications on the
+    # LAN connect in to
+    # submit spans.
+    # Privacy: trace/span
+    # data (service names,
+    # operation names, tags,
+    # timestamps) is held in
+    # memory on the NAS and
+    # visible to anyone who
+    # can reach the UI/API.
+    # This is disclosed in
+    # the .lang in all 26
+    # languages.
+    # Healthcheck: wget
+    # (shipped in the
+    # image) HTTP-GETs
+    # /health on the web
+    # port, proxies unset
+    # so the probe stays
+    # local. start_period
+    # covers the JVM
+    # startup.
+    healthcheck:
+      test: ["CMD-SHELL", "unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY; wget -q -O /dev/null http://127.0.0.1:9411/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+x-app-meta:
+  web:
+    port: 18497
+    protocol: http
